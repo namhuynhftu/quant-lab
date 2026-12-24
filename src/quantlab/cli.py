@@ -5,7 +5,7 @@ from pathlib import Path
 
 import duckdb
 
-from quantlab import prices
+from quantlab import coins, prices
 
 RAW = Path("data/raw")
 LAKE = Path("data/lake")
@@ -26,6 +26,11 @@ def connect() -> duckdb.DuckDBPyConnection:
         raise SystemExit("No prices yet. Run: uv run quantlab update")
     db = duckdb.connect()
     db.execute(f"CREATE VIEW prices AS FROM read_parquet('{LAKE}/*/*.parquet')")
+    db.execute(
+        "CREATE TABLE coins "
+        "(coin_id INTEGER, symbol VARCHAR, first_day DATE, last_day DATE)"
+    )
+    db.executemany("INSERT INTO coins VALUES (?, ?, ?, ?)", coins.COINS)
     return db
 
 
