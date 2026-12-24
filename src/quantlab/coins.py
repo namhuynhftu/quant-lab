@@ -12,6 +12,14 @@ STILL_TRADING = date(9999, 12, 31)
 COINS = [
     (1, "LUNAUSDT", date(2020, 8, 21), date(2022, 5, 13)),
     (2, "LUNAUSDT", date(2022, 5, 31), STILL_TRADING),
+    # FTT: two rows, same coin_id on purpose. It is the same token, but nobody
+    # could trade it on Binance between these two periods.
+    (3, "FTTUSDT", date(2019, 12, 20), date(2022, 11, 15)),
+    (3, "FTTUSDT", date(2023, 9, 22), STILL_TRADING),
+    (4, "BTCUSDT", date(2017, 8, 17), STILL_TRADING),
+    (5, "ETHUSDT", date(2017, 8, 17), STILL_TRADING),
+    (6, "BNBUSDT", date(2017, 11, 6), STILL_TRADING),
+    (7, "SOLUSDT", date(2020, 8, 11), STILL_TRADING),
 ]
 
 
