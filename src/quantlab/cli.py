@@ -6,6 +6,7 @@ from pathlib import Path
 import duckdb
 
 from quantlab import coins, prices
+from quantlab.backtest import create_backtest
 from quantlab.signals import create_signals
 from quantlab.universe import create_universe
 
@@ -35,6 +36,7 @@ def connect() -> duckdb.DuckDBPyConnection:
     db.executemany("INSERT INTO coins VALUES (?, ?, ?, ?)", coins.COINS)
     create_universe(db)
     create_signals(db)
+    create_backtest(db)
     return db
 
 
