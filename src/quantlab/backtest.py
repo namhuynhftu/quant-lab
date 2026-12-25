@@ -9,14 +9,17 @@ SCHEMA = pa.schema(
         ("day", pa.date32()),
         ("coin_id", pa.int32()),
         ("symbol", pa.string()),
+        ("trades", pa.int32()),
         ("profit", pa.float64()),
         ("money", pa.float64()),
     ]
 )
 
 
-def create_backtest(db: duckdb.DuckDBPyConnection, start: float = 100) -> None:
-    """Create the table backtest(rule, day, coin_id, symbol, profit, money).
+def create_backtest(
+    db: duckdb.DuckDBPyConnection, start: float = 100, fee: float = 0
+) -> None:
+    """Create the table backtest(rule, day, coin_id, symbol, trades, profit, money).
 
     For each day in signals:
       A    holds the coin with the highest momentum score (ties: smaller coin_id)
@@ -25,6 +28,10 @@ def create_backtest(db: duckdb.DuckDBPyConnection, start: float = 100) -> None:
     profit = close on day / close on day - 1 - 1, matched by coin_id.
     The signal for a day only uses prices up to day - 1, so holding the coin
     from the close of day - 1 to the close of day never looks ahead.
+
+    trades counts changes from the day before (every rule starts in cash):
+    0 for the same coin_id, 1 between cash and a coin, 2 from one coin to another.
+    money = money of the day before * (1 - fee) ** trades * (1 + profit).
     """
     rows = db.execute(
         """
@@ -64,8 +71,18 @@ def create_backtest(db: duckdb.DuckDBPyConnection, start: float = 100) -> None:
     ).fetchall()
 
     money: dict[str, float] = {}
+    held: dict[str, int | None] = {}  # coin_id held the day before; None = cash
     result = []
     for rule, day, coin_id, symbol, close, previous in rows:
+        before = held.get(rule)  # every rule starts in cash
+        if coin_id == before:
+            trades = 0
+        elif before is None or coin_id is None:
+            trades = 1  # cash to a coin, or a coin to cash
+        else:
+            trades = 2  # sell one coin, buy another
+        held[rule] = coin_id
+
         if coin_id is None:  # cash
             profit = 0.0
         elif close is None or previous is None:
@@ -75,8 +92,8 @@ def create_backtest(db: duckdb.DuckDBPyConnection, start: float = 100) -> None:
             )
         else:
             profit = close / previous - 1
-        money[rule] = money.get(rule, start) * (1 + profit)
-        result.append((rule, day, coin_id, symbol, profit, money[rule]))
+        money[rule] = money.get(rule, start) * (1 - fee) ** trades * (1 + profit)
+        result.append((rule, day, coin_id, symbol, trades, profit, money[rule]))
 
     table = pa.Table.from_pylist(
         [dict(zip(SCHEMA.names, row)) for row in result], schema=SCHEMA

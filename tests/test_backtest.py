@@ -60,6 +60,34 @@ def test_create_backtest():
     assert rules == {"A", "B"}
 
 
+def trades(db, rule, day):
+    return db.execute(
+        "SELECT trades FROM backtest WHERE rule = ? AND day = ?", [rule, day]
+    ).fetchone()[0]
+
+
+def test_fees():
+    db = make_db()
+    create_backtest(db, start=100, fee=0.01)
+
+    # A: cash -> AAA on 4 Jan is 1 trade: 100 * 0.99 * 1.10
+    assert money(db, "A", date(2024, 1, 4)) == pytest.approx(108.90)
+    # A: still AAA on 5 Jan, 0 trades: 108.90 * 0.90
+    assert money(db, "A", date(2024, 1, 5)) == pytest.approx(98.01)
+    # B: AAA -> cash on 5 Jan is 1 trade, and cash earns 0: 108.90 * 0.99
+    assert trades(db, "B", date(2024, 1, 5)) == 1
+    assert money(db, "B", date(2024, 1, 5)) == pytest.approx(107.811)
+
+
+def test_switching_coins_is_two_trades():
+    db = make_db()
+    db.execute("UPDATE signals SET score = 0.30 WHERE day = '2024-01-05' AND symbol = 'BBB'")
+    create_backtest(db, fee=0.01)
+
+    # A: AAA on 4 Jan, BBB on 5 Jan: sell AAA and buy BBB.
+    assert trades(db, "A", date(2024, 1, 5)) == 2
+
+
 def test_missing_price_names_the_coin():
     db = make_db()
     db.execute("DELETE FROM prices WHERE symbol = 'AAA' AND date = '2024-01-05'")

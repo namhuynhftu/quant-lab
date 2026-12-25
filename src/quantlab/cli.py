@@ -36,7 +36,7 @@ def connect() -> duckdb.DuckDBPyConnection:
     db.executemany("INSERT INTO coins VALUES (?, ?, ?, ?)", coins.COINS)
     create_universe(db)
     create_signals(db)
-    create_backtest(db)
+    create_backtest(db, fee=0.001)
     return db
 
 
