@@ -6,6 +6,7 @@ from pathlib import Path
 import duckdb
 
 from quantlab import coins, prices
+from quantlab.universe import create_universe
 
 RAW = Path("data/raw")
 LAKE = Path("data/lake")
@@ -31,6 +32,7 @@ def connect() -> duckdb.DuckDBPyConnection:
         "(coin_id INTEGER, symbol VARCHAR, first_day DATE, last_day DATE)"
     )
     db.executemany("INSERT INTO coins VALUES (?, ?, ?, ?)", coins.COINS)
+    create_universe(db)
     return db
 
 
