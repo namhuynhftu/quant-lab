@@ -34,6 +34,22 @@ def connect() -> duckdb.DuckDBPyConnection:
     return db
 
 
+def find_missing_coins(db: duckdb.DuckDBPyConnection) -> list[str]:
+    """One string per symbol that has prices on days no coin covers."""
+    rows = db.sql(
+        """
+        SELECT p.symbol, count(*) AS days
+        FROM prices p
+        LEFT JOIN coins c
+          ON p.symbol = c.symbol AND c.first_day <= p.date AND p.date <= c.last_day
+        WHERE c.coin_id IS NULL
+        GROUP BY p.symbol
+        ORDER BY p.symbol
+        """
+    ).fetchall()
+    return [f"{symbol}: {days} days with no coin in the coins table" for symbol, days in rows]
+
+
 def update(symbols: list[str], start: str, end: str) -> None:
     for symbol in symbols:
         saved = 0
@@ -61,8 +77,9 @@ def main() -> None:
     if args.command == "update":
         update(args.symbols, args.start, args.end)
     elif args.command == "check":
-        table = connect().sql("FROM prices ORDER BY symbol, date").to_arrow_table()
-        problems = prices.find_problems(table)
+        db = connect()
+        table = db.sql("FROM prices ORDER BY symbol, date").to_arrow_table()
+        problems = prices.find_problems(table) + find_missing_coins(db)
         print("\n".join(problems) or "No problems found")
     else:
         print(connect().sql(args.query))

@@ -20,6 +20,7 @@ COINS = [
     (5, "ETHUSDT", date(2017, 8, 17), STILL_TRADING),
     (6, "BNBUSDT", date(2017, 11, 6), STILL_TRADING),
     (7, "SOLUSDT", date(2020, 8, 11), STILL_TRADING),
+    (8, "ADAUSDT", date(2018, 4, 17), STILL_TRADING),
 ]
 
 
